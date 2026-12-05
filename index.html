@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subscription Value Gateway · Debug</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-inner: #0f172a;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --btn-primary: #2563eb;
+      --btn-primary-hover: #1d4ed8;
+      --btn-secondary: #1e293b;
+      --btn-secondary-hover: #334155;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 32px 16px 64px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: rgba(148, 163, 184, 0.15);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.9em;
+      color: #e2e8f0;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .input-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary {
+      background: var(--btn-primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--btn-primary-hover); }
+    .btn-secondary {
+      background: var(--btn-secondary);
+      color: var(--text);
+      border: 1px solid #334155;
+    }
+    .btn-secondary:hover { background: var(--btn-secondary-hover); }
+    .hint {
+      margin: 10px 0 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .status-label {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--warn);
+    }
+    .status-label.ok { color: var(--ok); }
+    .status-label.err { color: var(--err); }
+    pre.result-box {
+      margin: 0;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 13px;
+      color: var(--muted);
+      white-space: pre-wrap;
+      word-break: break-all;
+      min-height: 54px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .diag-item {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 13px;
+    }
+    .diag-title {
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .diag-title.ok { color: var(--ok); }
+    .diag-title.warn { color: var(--warn); }
+    .diag-title.err { color: var(--err); }
+    .diag-item p {
+      margin: 0;
+      color: var(--muted);
+    }
+    ol {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    ol li { margin-bottom: 8px; }
+    .footer-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="badge">Cloudflare Pages Advanced Mode · KV subscription diagnostics</div>
+    <h1>Subscription Value Gateway</h1>
+    <p class="subtitle">此页面检查指定 URL 是否真正进入 <code>_worker.js</code>，并验证 <code>SUBSCRIPTIONS</code> KV binding 与对应 Key（支持字母、数字、下划线 <code>_</code>、连字符 <code>-</code> 和点号 <code>.</code>）。</p>
+
+    <div class="card">
+      <h2>检查订阅键</h2>
+      <div class="input-row">
+        <input id="keyInput" type="text" value="oracle-v2ray" placeholder="输入 KV Key，例如 oracle-v2ray 或 config.js" />
+        <button id="runBtn" class="btn-primary" type="button">运行调试</button>
+        <button id="openBtn" class="btn-secondary" type="button">打开原始订阅</button>
+      </div>
+      <div class="hint">调试请求将发送至：<code id="previewUrl">/oracle-v2ray?debug=1</code></div>
+      <div id="statusLabel" class="status-label">等待检查</div>
+      <pre id="resultBox" class="result-box">点击“运行调试”后，结果将显示在这里。</pre>
+    </div>
+
+    <div class="card">
+      <h2>快速判读</h2>
+      <div class="grid">
+        <div class="diag-item">
+          <div class="diag-title ok">成功：Worker header + JSON</div>
+          <p>返回 <code>X-Subscription-Function</code> 标头及 JSON，说明 Worker、Binding 和指定 KV 键均正常。</p>
+        </div>
+        <div class="diag-item">
+          <div class="diag-title warn">返回此调试页的 HTML</div>
+          <p><code>_worker.js</code> 未部署或未位于构建输出根目录；HTTP 200 不代表订阅接口成功。</p>
+        </div>
+        <div class="diag-item">
+          <div class="diag-title err">Binding 未配置：500 JSON</div>
+          <p>在 Pages → Settings → Bindings 为 Production 添加精确名称 <code>SUBSCRIPTIONS</code> 的 KV binding。</p>
+        </div>
+        <div class="diag-item">
+          <div class="diag-title err">KV 键不存在：404 JSON</div>
+          <p>在 namespace <code>EDT2</code> 建立完全同名的 Key；键名区分大小写。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>部署检查清单</h2>
+      <ol>
+        <li>项目的构建输出根目录应同时有 <code>index.html</code> 和 <code>_worker.js</code>。</li>
+        <li>不要保留 <code>functions/</code> 目录；<code>_worker.js</code> 会启用 Pages Advanced Mode 并处理全部请求。</li>
+        <li><code>_worker.js</code> 必须通过 <code>env.ASSETS.fetch(request)</code> 返回首页、CSS、图片等静态资源。</li>
+        <li>在 Production 环境确认 KV binding 名称为 <code>SUBSCRIPTIONS</code>，且指向 namespace <code>EDT2</code>。</li>
+        <li>如使用 Direct Upload，请改用 Git 集成或 Wrangler 部署；确保最终上传的目录中包含 <code>_worker.js</code>。</li>
+      </ol>
+      <div class="footer-note">Pages static check: this page loaded successfully.</div>
+    </div>
+  </div>
+
+  <script>
+    const keyInput = document.getElementById('keyInput');
+    const previewUrl = document.getElementById('previewUrl');
+    const statusLabel = document.getElementById('statusLabel');
+    const resultBox = document.getElementById('resultBox');
+    const runBtn = document.getElementById('runBtn');
+    const openBtn = document.getElementById('openBtn');
+
+    // Allow letters, digits, underscore (_), hyphen (-), and dot (.)
+    // Reject empty strings, single/double dots ("." or ".."), or leading/trailing dots
+    const KEY_PATTERN = /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/;
+
+    function getCleanKey() {
+      return keyInput.value.trim().replace(/^\/+/, '');
+    }
+
+    function isValidKey(key) {
+      return KEY_PATTERN.test(key);
+    }
+
+    function encodePathKey(key) {
+      return key.split('/').map(encodeURIComponent).join('/');
+    }
+
+    function updatePreview() {
+      const k = getCleanKey();
+      previewUrl.textContent = '/' + encodePathKey(k) + '?debug=1';
+    }
+
+    keyInput.addEventListener('input', updatePreview);
+
+    openBtn.addEventListener('click', () => {
+      const k = getCleanKey();
+      if (!isValidKey(k)) {
+        statusLabel.className = 'status-label err';
+        statusLabel.textContent = 'Key 格式无效：仅允许字母、数字、下划线(_)、连字符(-)和点号(.)，且不能以点号开头或结尾';
+        return;
+      }
+      window.open('/' + encodePathKey(k), '_blank', 'noopener');
+    });
+
+    runBtn.addEventListener('click', async () => {
+      const k = getCleanKey();
+      if (!isValidKey(k)) {
+        statusLabel.className = 'status-label err';
+        statusLabel.textContent = 'Key 格式无效：仅允许字母、数字、下划线(_)、连字符(-)和点号(.)，且不能以点号开头或结尾';
+        resultBox.textContent = JSON.stringify({
+          ok: false,
+          error: 'Invalid key format',
+          allowed: 'Letters, numbers, underscores (_), hyphens (-), and dots (.) such as config.js or sub.txt'
+        }, null, 2);
+        return;
+      }
+
+      const target = '/' + encodePathKey(k) + '?debug=1';
+      statusLabel.className = 'status-label';
+      statusLabel.textContent = '正在请求 ' + target + ' ...';
+      resultBox.textContent = '请求中...';
+
+      try {
+        const res = await fetch(target, { headers: { 'Accept': 'application/json' } });
+        const workerHeader = res.headers.get('X-Subscription-Function');
+        const contentType = res.headers.get('content-type') || '';
+        const text = await res.text();
+
+        if (!workerHeader && contentType.includes('text/html')) {
+          statusLabel.className = 'status-label warn';
+          statusLabel.textContent = '异常：返回了调试页 HTML（_worker.js 未生效）';
+          resultBox.textContent = JSON.stringify({
+            httpStatus: res.status,
+            xSubscriptionFunction: workerHeader,
+            contentType,
+            hint: '_worker.js 未部署或未位于构建输出根目录'
+          }, null, 2);
+          return;
+        }
+
+        let parsed = text;
+        try { parsed = JSON.parse(text); } catch (_) {}
+
+        if (res.ok && workerHeader) {
+          statusLabel.className = 'status-label ok';
+          statusLabel.textContent = '成功：HTTP ' + res.status + ' · X-Subscription-Function: ' + workerHeader;
+        } else {
+          statusLabel.className = 'status-label err';
+          statusLabel.textContent = '失败：HTTP ' + res.status + (workerHeader ? ' · Worker 已触发' : '');
+        }
+
+        resultBox.textContent = JSON.stringify({
+          httpStatus: res.status,
+          xSubscriptionFunction: workerHeader,
+          body: parsed
+        }, null, 2);
+      } catch (err) {
+        statusLabel.className = 'status-label err';
+        statusLabel.textContent = '请求异常';
+        resultBox.textContent = String(err);
+      }
+    });
+
+    updatePreview();
+  </script>
+</body>
+</html>

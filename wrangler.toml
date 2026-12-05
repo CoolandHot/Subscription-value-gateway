@@ -1,0 +1,7 @@
+name = "subscription-value-gateway"
+pages_build_output_dir = "."
+compatibility_date = "2026-01-01"
+
+[[kv_namespaces]]
+binding = "SUBSCRIPTIONS"
+id = "REPLACE_WITH_YOUR_EDT2_KV_NAMESPACE_ID"
